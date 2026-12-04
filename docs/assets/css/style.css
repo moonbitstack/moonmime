@@ -156,6 +156,7 @@ code, pre, kbd { font-family: var(--font-mono); }
   color: var(--on-ink);
 }
 .nav__brand:hover { color: var(--on-ink); }
+.nav__brand .logo { width: 26px; height: 26px; flex: none; }
 .nav__brand .dot {
   width: 14px; height: 14px; border-radius: 4px;
   background: linear-gradient(140deg, var(--blush), var(--orchid) 55%, var(--periwinkle));
