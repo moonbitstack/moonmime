@@ -1,5 +1,5 @@
 // demo package: exposes moonmime to the browser via the JS backend.
-pkgtype(kind: "executable")
+pkgtype(kind: "foreign_library")
 
 import {
   "moonbitlang/core/encoding/utf8",
@@ -7,19 +7,5 @@ import {
 }
 
 options(
-  link: {
-    "js": {
-      "exports": [
-        "browser_guess_type",
-        "browser_guess_extension",
-        "browser_media_type",
-        "browser_content_disposition",
-        "browser_multipart",
-        "browser_formdata",
-        "browser_encode_form",
-        "browser_stream_parts",
-      ],
-      "format": "esm",
-    },
-  },
+  link: { "js": { "format": "esm" } },
 )

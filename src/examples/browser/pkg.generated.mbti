@@ -21,7 +21,6 @@ pub fn browser_stream_parts(String, String, Int32) -> String
 // Errors
 
 // Types and methods
-type Pieces
 
 // Type aliases
 

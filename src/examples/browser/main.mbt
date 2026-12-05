@@ -38,12 +38,14 @@ fn jstr(s : String) -> String {
 
 ///|
 /// The media type a filename's extension implies.
+#export_name("browser_guess_type")
 pub fn browser_guess_type(name : String) -> String {
   @moonmime.guess_type(name[:])
 }
 
 ///|
 /// The common extension for a media type, or empty when unknown.
+#export_name("browser_guess_extension")
 pub fn browser_guess_extension(value : String) -> String {
   match @moonmime.guess_extension(value[:]) {
     Some(e) => e
@@ -54,6 +56,7 @@ pub fn browser_guess_extension(value : String) -> String {
 ///|
 /// A `Content-Type` header, parsed: its essence, type, subtype, and the value
 /// it writes back as.
+#export_name("browser_media_type")
 pub fn browser_media_type(header : String) -> String {
   let mt = @moonmime.media_type(header[:])
   let essence = if mt.subtype() == "" {
@@ -75,6 +78,7 @@ pub fn browser_media_type(header : String) -> String {
 ///|
 /// A `Content-Disposition` header that names `filename`; non-ASCII goes out as
 /// `filename*` (RFC 5987).
+#export_name("browser_content_disposition")
 pub fn browser_content_disposition(filename : String, inline : Bool) -> String {
   @moonmime.content_disposition(filename[:], inline~)
 }
@@ -82,6 +86,7 @@ pub fn browser_content_disposition(filename : String, inline : Bool) -> String {
 ///|
 /// Split a multipart body into its parts and report each part's
 /// `Content-Disposition` (name, filename), content type, size, and body text.
+#export_name("browser_multipart")
 pub fn browser_multipart(body : String, boundary : String) -> String {
   try {
     let parts = @moonmime.multipart(bytes_of(body)[:], boundary[:])
@@ -132,6 +137,7 @@ pub fn browser_multipart(body : String, boundary : String) -> String {
 
 ///|
 /// Read a `multipart/form-data` body into its text fields and its files.
+#export_name("browser_formdata")
 pub fn browser_formdata(body : String, boundary : String) -> String {
   try {
     let form = @moonmime.formdata(bytes_of(body)[:], boundary[:])
@@ -176,9 +182,6 @@ pub fn browser_formdata(body : String, boundary : String) -> String {
 ///|
 /// entry point required by the executable package; the page calls the
 /// exported functions instead.
-fn main {
-  ignore(browser_guess_type("demo.png"))
-}
 
 ///|
 /// The `= ` in a `name=value` line of the demo's field box, or -1.
@@ -196,6 +199,7 @@ fn equals_at(line : StringView) -> Int32 {
 /// boundary, and the `Content-Type` that goes with them. `fields` is one
 /// `name=value` a line; a filename that is not empty adds a file part, so the
 /// demo shows both kinds of part in one body.
+#export_name("browser_encode_form")
 pub fn browser_encode_form(fields : String, filename : String) -> String {
   let parsed : Array[@moonmime.Field] = []
   for line in fields.split("\n") {
@@ -234,7 +238,7 @@ pub fn browser_encode_form(fields : String, filename : String) -> String {
 ///|
 /// A body handed over in pieces of `size`, counting the octets it gave away —
 /// the socket the page does not have.
-struct Pieces {
+priv struct Pieces {
   body : Bytes
   size : Int32
   mut at : Int32
@@ -263,6 +267,7 @@ impl @moonmime.Source for Pieces with fn next(self) {
 ///|
 /// The parts of a body read as it arrives, with the chunks each body came in and
 /// how much of the whole the reader had to pull to say so.
+#export_name("browser_stream_parts")
 pub fn browser_stream_parts(
   body : String,
   boundary : String,

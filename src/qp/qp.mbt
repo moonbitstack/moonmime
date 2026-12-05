@@ -71,7 +71,7 @@ pub fn encode(data : BytesView) -> Bytes {
       out.write_string_utf8("=\r\n")
       col = 0
     }
-    out.write_bytes(piece[:])
+    out.write_bytesview(piece[:])
     col = col + piece.length()
     i = i + 1
   }
