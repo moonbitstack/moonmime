@@ -1,6 +1,6 @@
 name = "moonbitstack/moonmime"
 
-version = "0.3.2"
+version = "0.3.3"
 
 readme = "README.md"
 
@@ -48,5 +48,5 @@ description = "MIME for MoonBit: media types, Content-Disposition and multipart 
 source = "src"
 
 import {
-  "moonbitstack/moonbase@0.5.2",
+  "moonbitstack/moonbase@0.5.3",
 }
