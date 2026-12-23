@@ -1,6 +1,6 @@
 name = "moonbitstack/moonmime"
 
-version = "0.3.4"
+version = "0.4.0"
 
 readme = "README.md"
 
@@ -40,7 +40,9 @@ keywords = [
   "rfc5987",
   "email",
   "whatwg",
-  "moonbit",
+  "mime-rs",
+  "multer",
+  "email-mime",
 ]
 
 description = "MIME for MoonBit: media types, Content-Disposition and multipart bodies."
