@@ -44,4 +44,10 @@ test "a type names its common extension" {
     @moonmime.guess_extension("text/plain; charset=utf-8"),
     Some(".txt"),
   )
+  assert_eq(@moonmime.guess_extensions("text/html"), [".html", ".htm"])
+  assert_eq(@moonmime.guess_extensions("text/javascript; charset=utf-8"), [
+    ".js", ".mjs",
+  ])
+  assert_eq(@moonmime.guess_extensions("image/jpeg"), [".jpg", ".jpeg", ".jpe"])
+  assert_eq(@moonmime.guess_extensions("application/unheard-of"), [])
 }

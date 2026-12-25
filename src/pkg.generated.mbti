@@ -24,6 +24,8 @@ pub fn formdata(BytesView, StringView, limits? : Limits, strict? : Bool) -> Form
 
 pub fn guess_extension(StringView) -> String?
 
+pub fn guess_extensions(StringView) -> Array[String]
+
 pub fn guess_type(StringView) -> String
 
 pub let limits : Limits

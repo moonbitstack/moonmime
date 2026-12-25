@@ -47,6 +47,7 @@
 <a href="#v-fallback">fallback</a>
 <a href="#v-formdata">formdata</a>
 <a href="#v-guess_extension">guess_extension</a>
+<a href="#v-guess_extensions">guess_extensions</a>
 <a href="#v-guess_type">guess_type</a>
 <a href="#v-limits">limits</a>
 <a href="#v-media_type">media_type</a>
@@ -171,6 +172,7 @@ attachment; filename*=utf-8&#x27;&#x27;receta%20%22de%20la%20abuela%22.pdf</div>
 <p class="api-desc">A part goes into the files when its <code>Content-Disposition</code> carries a <code>filename</code> and into the fields when it does not, which is the only thing distinguishing them on the wire.</p><div class="codeblock"><div class="codeblock__bar"><span>example</span></div><pre><code>let form = @moonmime.formdata(body, &quot;----edge&quot;)
 println(form.field(&quot;recipe&quot;).unwrap_or(&quot;&quot;))  // chiles en nogada</code></pre><div class="out">chiles en nogada</div></div></div>
 <div class="api-item" id="v-guess_extension"><div class="api-sig"><span class="kw">pub fn</span> <span class="fn">guess_extension</span>(StringView) <span class="kw">-&gt;</span> String?</div><p class="api-desc">The extension most people use for a media type, with its dot; <code>None</code> when the type is not in the table. Parameters are ignored, so the value may be given with its charset.</p></div>
+<div class="api-item" id="v-guess_extensions"><div class="api-sig"><span class="kw">pub fn</span> <span class="fn">guess_extensions</span>(StringView) <span class="kw">-&gt;</span> Array[String]</div><p class="api-desc">All registered extensions for a media type, each prefixed with <code>.</code>, in canonical preference order (matching Python <code>mimetypes.guess_all_extensions</code> and Go <code>mime.ExtensionsByType</code>). Parameters are ignored.</p></div>
 <div class="api-item" id="v-guess_type"><div class="api-sig"><span class="kw">pub fn</span> <span class="fn">guess_type</span>(StringView) <span class="kw">-&gt;</span> String</div><p class="api-desc">The media type a filename&#x27;s extension implies; <code>fallback</code> for anything else.</p>
 <p class="api-desc">The last dot wins, so <code>archive.tar.gz</code> resolves on <code>gz</code>. The table is the common part of the IANA media-type registry; a caller that knows its type names it rather than hoping the extension does.</p><div class="codeblock"><div class="codeblock__bar"><span>example</span></div><pre><code>println(@moonmime.guess_type(&quot;factura.PDF&quot;))        // application/pdf
 println(@moonmime.guess_type(&quot;archive.tar.gz&quot;))     // application/gzip</code></pre><div class="out">application/pdf

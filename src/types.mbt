@@ -46,6 +46,21 @@ pub fn guess_extension(value : StringView) -> String? {
 }
 
 ///|
+/// All registered extensions for a media type, each prefixed with `.`, in
+/// canonical preference order (matching Python `mimetypes.guess_all_extensions`
+/// and Go `mime.ExtensionsByType`). Parameters are ignored.
+pub fn guess_extensions(value : StringView) -> Array[String] {
+  let essence = media_type(value).essence
+  let out : Array[String] = []
+  for pair in types {
+    if pair.1 == essence {
+      out.push("." + pair.0)
+    }
+  }
+  out
+}
+
+///|
 /// (extension, media type), the commonest extension first for each type so
 /// `guess_extension` picks it.
 let types : Array[(String, String)] = [
