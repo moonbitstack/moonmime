@@ -11,6 +11,8 @@
 pub(all) enum MultipartKind {
   FormData
   Mixed
+  Related
+  Custom(String)
 }
 
 ///|
@@ -26,6 +28,19 @@ pub fn MultipartKind::code(self : MultipartKind) -> String {
   match self {
     MultipartKind::FormData => "form-data"
     MultipartKind::Mixed => "mixed"
+    MultipartKind::Related => "related"
+    MultipartKind::Custom(sub) => sub
+  }
+}
+
+///|
+/// Parse a multipart subtype string into a `MultipartKind`.
+pub fn MultipartKind::of(subtype : StringView) -> MultipartKind {
+  match subtype.to_lower() {
+    "form-data" => MultipartKind::FormData
+    "mixed" => MultipartKind::Mixed
+    "related" => MultipartKind::Related
+    other => MultipartKind::Custom(other.to_owned())
   }
 }
 
@@ -171,7 +186,7 @@ fn form_parts(form : Form) -> Array[Part] {
   for upload in form.files {
     let mut disposition = "form-data; name=" + quoted(upload.name)
     if upload.filename != "" {
-      disposition = disposition + "; " + filename_param(upload.filename)
+      disposition = disposition + "; " + form_filename_param(upload.filename)
     }
     let headers : Array[(String, String)] = [
       ("content-disposition", disposition),

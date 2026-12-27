@@ -20,6 +20,15 @@ pub fn Refused::not_equal(Self, Self) -> Bool
 pub fn Refused::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+type QpDecoder
+pub fn QpDecoder::finish(Self) -> Bytes raise Refused
+pub fn QpDecoder::new(strict? : Bool) -> Self
+pub fn QpDecoder::push(Self, BytesView) -> Bytes raise Refused
+
+type QpEncoder
+pub fn QpEncoder::finish(Self) -> Bytes
+pub fn QpEncoder::new() -> Self
+pub fn QpEncoder::push(Self, BytesView) -> Bytes
 
 // Type aliases
 

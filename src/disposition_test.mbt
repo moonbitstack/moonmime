@@ -40,11 +40,18 @@ test "a plain name is quoted as it is" {
 }
 
 ///|
-test "a name that cannot be quoted goes out as filename star" {
-  for name in ["résumé.pdf", "say \"hi\".txt", "one\ntwo.txt"] {
+test "a name that cannot be quoted goes out with fallback and filename star" {
+  let cases = [
+    ("résumé.pdf", "filename=\"r_sum_.pdf\"; filename*=utf-8''"),
+    ("say \"hi\".txt", "filename=\"say _hi_.txt\"; filename*=utf-8''"),
+    ("one\ntwo.txt", "filename=\"one_two.txt\"; filename*=utf-8''"),
+  ]
+  for case in cases {
+    let (name, want_prefix) = case
     let got = @moonmime.content_disposition(name[:])
-    assert_true(got.contains("filename*=utf-8''"))
-    assert_false(got.contains("filename=\""))
+    assert_true(got.contains(want_prefix))
+    let parsed = @moonmime.Disposition::parse(got[:])
+    assert_eq(parsed.filename(), Some(name))
   }
   // A space and a path separator stay quoted: they are ASCII and break nothing.
   assert_eq(
@@ -55,4 +62,17 @@ test "a name that cannot be quoted goes out as filename star" {
     @moonmime.content_disposition("a/b.txt"[:]),
     "attachment; filename=\"a/b.txt\"",
   )
+}
+
+///|
+test "rfc2231 multi-segment continuation is reassembled" {
+  let d = @moonmime.Disposition::parse(
+    "attachment; filename*0*=utf-8''r%C3%A9sum; filename*1*=%C3%A9%20final.pdf",
+  )
+  assert_eq(d.filename(), Some("résumé final.pdf"))
+  assert_eq(d["FILENAME*"], Some("utf-8''r%C3%A9sum%C3%A9%20final.pdf"))
+  let plain = @moonmime.Disposition::parse(
+    "attachment; filename*1=bar.txt; filename*0=foo_",
+  )
+  assert_eq(plain.filename(), Some("foo_bar.txt"))
 }

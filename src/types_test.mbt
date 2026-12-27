@@ -46,8 +46,26 @@ test "a type names its common extension" {
   )
   assert_eq(@moonmime.guess_extensions("text/html"), [".html", ".htm"])
   assert_eq(@moonmime.guess_extensions("text/javascript; charset=utf-8"), [
-    ".js", ".mjs",
+    ".js", ".mjs", ".cjs",
   ])
   assert_eq(@moonmime.guess_extensions("image/jpeg"), [".jpg", ".jpeg", ".jpe"])
   assert_eq(@moonmime.guess_extensions("application/unheard-of"), [])
+}
+
+///|
+test "modern extensions and immutable MimeDb overlay" {
+  assert_eq(@moonmime.guess_type("index.cjs"), "text/javascript")
+  assert_eq(
+    @moonmime.guess_type("data.parquet"),
+    "application/vnd.apache.parquet",
+  )
+  assert_eq(@moonmime.guess_type("weights.gguf"), "application/x-gguf")
+  assert_eq(@moonmime.guess_type("model.onnx"), "application/x-onnx")
+  let base = @moonmime.MimeDb::default()
+  let custom = base.with_type(".mbt", "text/x-moonbit")
+  assert_eq(base.guess_type("main.mbt"), @moonmime.fallback)
+  assert_eq(custom.guess_type("main.mbt"), "text/x-moonbit")
+  assert_eq(custom.guess_extension("text/x-moonbit"), Some(".mbt"))
+  assert_eq(custom.contains("mbt"), true)
+  assert_eq(base.contains("mbt"), false)
 }

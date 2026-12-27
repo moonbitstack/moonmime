@@ -3,6 +3,7 @@ package "moonbitstack/moonmime"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitstack/moonknob",
 }
 
 // Values
@@ -34,13 +35,32 @@ pub fn media_type(StringView) -> MediaType
 
 pub fn multipart(BytesView, StringView, limits? : Limits, strict? : Bool) -> Array[Part] raise Refused
 
+pub fn negotiate(StringView, ArrayView[String]) -> MediaType?
+
+pub fn parse_accept(StringView) -> Array[AcceptItem]
+
 pub fn related(StringView, BytesView, limits? : Limits, strict? : Bool) -> Related raise Refused
 
 // Errors
 #derive(Eq, @debug.Debug)
+pub(all) suberror Exceeded {
+  Parts(limit~ : Int32)
+  Part(limit~ : Int32, got~ : Int32)
+  Total(limit~ : Int32, got~ : Int32)
+  HeaderBytes(limit~ : Int32, got~ : Int32)
+  Headers(limit~ : Int32)
+}
+pub fn Exceeded::equal(Self, Self) -> Bool
+pub fn Exceeded::not_equal(Self, Self) -> Bool
+pub fn Exceeded::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) suberror Refused {
   Parts(limit~ : Int32)
   Part(limit~ : Int32, got~ : Int32)
+  Total(limit~ : Int32, got~ : Int32)
+  HeaderBytes(limit~ : Int32, got~ : Int32)
+  Headers(limit~ : Int32)
   Malformed(at~ : Int32)
   Charset(name~ : String)
   NotAForm(content_type~ : String)
@@ -48,10 +68,22 @@ pub(all) suberror Refused {
   Boundary(got~ : String)
 }
 pub fn Refused::equal(Self, Self) -> Bool
+pub fn Refused::http_status(Self) -> Int32
+pub fn Refused::is_exceeded(Self) -> Bool
 pub fn Refused::not_equal(Self, Self) -> Bool
+pub fn Refused::to_exceeded(Self) -> Exceeded?
 pub fn Refused::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct AcceptItem {
+  range : MediaType
+  q : Int32
+}
+pub fn AcceptItem::equal(Self, Self) -> Bool
+pub fn AcceptItem::not_equal(Self, Self) -> Bool
+pub fn AcceptItem::to_repr(Self) -> @debug.Repr
+
 type Chunks
 pub fn Chunks::new(BytesView) -> Self
 pub fn Chunks::next(Self) -> Bytes?
@@ -65,6 +97,7 @@ pub(all) struct Disposition {
 pub fn Disposition::equal(Self, Self) -> Bool
 pub fn Disposition::filename(Self) -> String?
 pub fn Disposition::not_equal(Self, Self) -> Bool
+#alias("_[_]")
 pub fn Disposition::param(Self, StringView) -> String?
 pub fn Disposition::parse(StringView) -> Self
 pub fn Disposition::to_repr(Self) -> @debug.Repr
@@ -99,10 +132,15 @@ pub impl Sink for Gathered
 pub(all) struct Limits {
   parts : Int32
   part_size : Int32
+  total_size : Int32
+  header_bytes : Int32
+  headers_per_part : Int32
 }
 pub fn Limits::equal(Self, Self) -> Bool
-pub fn Limits::new(parts? : Int32, part_size? : Int32) -> Self
+pub fn Limits::new(parts? : Int32, part_size? : Int32, total_size? : Int32, header_bytes? : Int32, headers_per_part? : Int32) -> Self
 pub fn Limits::not_equal(Self, Self) -> Bool
+#callsite(autofill(loc))
+pub fn Limits::resolve(base? : Self, parts? : Int32, part_size? : Int32, total_size? : Int32, header_bytes? : Int32, headers_per_part? : Int32, loc~ : SourceLoc) -> (Self, @moonknob.Provenance)
 pub fn Limits::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
@@ -113,13 +151,24 @@ pub(all) struct MediaType {
 pub fn MediaType::equal(Self, Self) -> Bool
 pub fn MediaType::not_equal(Self, Self) -> Bool
 pub fn MediaType::output(Self, &Logger) -> Unit
+#alias("_[_]")
 pub fn MediaType::param(Self, StringView) -> String?
 pub fn MediaType::parse(StringView) -> Self?
 pub fn MediaType::subtype(Self) -> String
+pub fn MediaType::suffix(Self) -> String?
 pub fn MediaType::to_repr(Self) -> @debug.Repr
 pub fn MediaType::to_string(Self) -> String
+pub fn MediaType::tree(Self) -> String?
 pub fn MediaType::type_(Self) -> String
 pub impl Show for MediaType
+
+type MimeDb
+pub fn MimeDb::contains(Self, StringView) -> Bool
+pub fn MimeDb::default() -> Self
+pub fn MimeDb::guess_extension(Self, StringView) -> String?
+pub fn MimeDb::guess_extensions(Self, StringView) -> Array[String]
+pub fn MimeDb::guess_type(Self, StringView) -> String
+pub fn MimeDb::with_type(Self, StringView, StringView) -> Self
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Multipart {
@@ -133,14 +182,34 @@ pub fn Multipart::new(Array[Part], boundary? : StringView, kind? : MultipartKind
 pub fn Multipart::not_equal(Self, Self) -> Bool
 pub fn Multipart::to_repr(Self) -> @debug.Repr
 
+type MultipartDecoder
+pub fn MultipartDecoder::boundary(Self) -> String
+pub fn MultipartDecoder::feed(Self, BytesView) -> Array[MultipartEvent] raise Refused
+pub fn MultipartDecoder::finish(Self) -> Array[MultipartEvent] raise Refused
+pub fn MultipartDecoder::new(StringView, limits? : Limits, strict? : Bool) -> Self raise Refused
+
+#derive(Eq, @debug.Debug)
+pub(all) enum MultipartEvent {
+  PartBegin(PartHead)
+  PartData(Bytes)
+  PartEnd
+  Done
+}
+pub fn MultipartEvent::equal(Self, Self) -> Bool
+pub fn MultipartEvent::not_equal(Self, Self) -> Bool
+pub fn MultipartEvent::to_repr(Self) -> @debug.Repr
+
 #derive(Eq, @debug.Debug)
 pub(all) enum MultipartKind {
   FormData
   Mixed
+  Related
+  Custom(String)
 }
 pub fn MultipartKind::code(Self) -> String
 pub fn MultipartKind::equal(Self, Self) -> Bool
 pub fn MultipartKind::not_equal(Self, Self) -> Bool
+pub fn MultipartKind::of(StringView) -> Self
 pub fn MultipartKind::to_repr(Self) -> @debug.Repr
 
 type MultipartWriter
@@ -160,6 +229,7 @@ pub fn Part::content_id(Self) -> String?
 pub fn Part::content_type(Self) -> MediaType?
 pub fn Part::disposition(Self) -> Disposition?
 pub fn Part::equal(Self, Self) -> Bool
+#alias("_[_]")
 pub fn Part::header(Self, StringView) -> String?
 pub fn Part::not_equal(Self, Self) -> Bool
 pub fn Part::to_repr(Self) -> @debug.Repr
@@ -172,6 +242,7 @@ pub fn PartHead::content_id(Self) -> String?
 pub fn PartHead::content_type(Self) -> MediaType?
 pub fn PartHead::disposition(Self) -> Disposition?
 pub fn PartHead::equal(Self, Self) -> Bool
+#alias("_[_]")
 pub fn PartHead::header(Self, StringView) -> String?
 pub fn PartHead::not_equal(Self, Self) -> Bool
 pub fn PartHead::to_repr(Self) -> @debug.Repr

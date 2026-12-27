@@ -9,13 +9,17 @@ import re
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 MBTI = ROOT / "src" / "pkg.generated.mbti"
 SOURCES = [ROOT / "src" / n for n in [
-    "media.mbt", "disposition.mbt", "multipart.mbt", "write.mbt", "formdata.mbt",
-    "stream.mbt", "writer.mbt", "related.mbt", "types.mbt", "words.mbt",
-    "charset.mbt",
+    "media.mbt", "negotiate.mbt", "disposition.mbt", "limits.mbt",
+    "multipart.mbt", "write.mbt", "formdata.mbt", "source.mbt",
+    "reader.mbt", "push.mbt", "writer.mbt", "related.mbt", "types.mbt",
+    "words.mbt", "charset.mbt",
 ]]
 # The quoted-printable codec is a package of its own, listed after the root.
 QP_MBTI = ROOT / "src" / "qp" / "pkg.generated.mbti"
-QP_SOURCES = [ROOT / "src" / "qp" / "qp.mbt"]
+QP_SOURCES = [ROOT / "src" / "qp" / "qp.mbt", ROOT / "src" / "qp" / "stream.mbt"]
+# The WHATWG mimesniff engine is an opt-in subpackage.
+SNIFF_MBTI = ROOT / "src" / "sniff" / "pkg.generated.mbti"
+SNIFF_SOURCES = [ROOT / "src" / "sniff" / "sniff.mbt", ROOT / "src" / "sniff" / "sigs.mbt"]
 OUT = ROOT / "docs" / "api.html"
 
 # Methods a derive produces; they are not the public surface to document.
@@ -364,6 +368,31 @@ def build():
             header += "</div>"
         header += "</div>"
         body.append(header)
+        for m in t["methods"]:
+            manchor = f"qp-m-{t['name']}-{m['name']}"
+            toc.append((f'<a href="#{manchor}" class="toc-sub">qp.{t["name"]}.{m["name"]}</a>', ""))
+            body.append(api_item(manchor, m["sig"], f"{t['name']}::{m['name']}", qdesc, m["name"]))
+    body.append("</div>")
+
+    # ---- moonmime/sniff ----
+    sdesc, svariants = parse_comments(SNIFF_SOURCES)
+    svalues, stypes = parse_mbti(SNIFF_MBTI)
+    body.append('<div class="api-group"><h2 id="sniff">moonmime/sniff</h2>')
+    toc.append(('<div class="toc__h">moonmime/sniff</div>', ""))
+    for v in svalues:
+        anchor = "sniff-v-" + v["name"]
+        toc.append((f'<a href="#{anchor}">sniff.{v["name"]}</a>', ""))
+        body.append(api_item(anchor, v["sig"], v["name"], sdesc, v["name"]))
+    for t in sorted(stypes, key=lambda t: t["name"]):
+        anchor = "sniff-t-" + t["name"]
+        toc.append((f'<a href="#{anchor}">sniff.{t["name"]}</a>', ""))
+        header = (
+            f'<div class="api-item" id="{anchor}">'
+            f'<div class="api-sig">{sig_html(sig_of(t))}</div>'
+            f"{render_desc(sdesc.get(t['name'], ''))}"
+        )
+        header += "</div>"
+        body.append(header)
     body.append("</div>")
 
     toc_html = "\n".join(link for link, _ in toc)
@@ -371,6 +400,7 @@ def build():
 
     require_complete(MBTI, values, types)
     require_complete(QP_MBTI, qvalues, qtypes)
+    require_complete(SNIFF_MBTI, svalues, stypes)
 
     page = TEMPLATE.format(toc=toc_html, body=body_html)
     OUT.write_text(page, encoding="utf-8", newline="\n")

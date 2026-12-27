@@ -61,6 +61,144 @@ pub fn guess_extensions(value : StringView) -> Array[String] {
 }
 
 ///|
+/// An immutable extension-to-MIME lookup table with overlay support.
+///
+/// Built on top of the built-in IANA registry so custom extensions can be
+/// layered with `with_type` without mutating any global state.
+struct MimeDb {
+  extra : Array[(String, String)]
+}
+
+///|
+/// The default database backed solely by the built-in IANA registry.
+pub fn MimeDb::default() -> MimeDb {
+  { extra: [], }
+}
+
+///|
+/// Return a new `MimeDb` with `ext` (with or without leading `.`) mapped to
+/// `media`. Custom entries take precedence over the built-in table.
+pub fn MimeDb::with_type(
+  self : MimeDb,
+  ext : StringView,
+  media : StringView,
+) -> MimeDb {
+  let raw = ext.to_lower()
+  let clean = if raw.length() > 0 && raw[0].to_int() == 0x2E {
+    raw[1:].to_owned()
+  } else {
+    raw.to_owned()
+  }
+  let norm = media_type(media).essence
+  let next : Array[(String, String)] = [(clean, norm)]
+  for pair in self.extra {
+    if pair.0 != clean {
+      next.push(pair)
+    }
+  }
+  { extra: next, }
+}
+
+///|
+/// Look up the media type for `filename` against this database, falling back
+/// to the built-in registry and finally `fallback`.
+pub fn MimeDb::guess_type(self : MimeDb, filename : StringView) -> String {
+  let ext = extract_ext(filename)
+  if ext == "" {
+    return fallback
+  }
+  for pair in self.extra {
+    if pair.0 == ext {
+      return pair.1
+    }
+  }
+  for pair in types {
+    if pair.0 == ext {
+      return pair.1
+    }
+  }
+  fallback
+}
+
+///|
+/// The preferred extension (with leading `.`) for a media type in this
+/// database.
+pub fn MimeDb::guess_extension(self : MimeDb, value : StringView) -> String? {
+  let essence = media_type(value).essence
+  for pair in self.extra {
+    if pair.1 == essence {
+      return Some("." + pair.0)
+    }
+  }
+  for pair in types {
+    if pair.1 == essence {
+      return Some("." + pair.0)
+    }
+  }
+  None
+}
+
+///|
+/// All extensions (with leading `.`) registered for a media type in this
+/// database, custom entries first.
+pub fn MimeDb::guess_extensions(
+  self : MimeDb,
+  value : StringView,
+) -> Array[String] {
+  let essence = media_type(value).essence
+  let out : Array[String] = []
+  for pair in self.extra {
+    if pair.1 == essence {
+      out.push("." + pair.0)
+    }
+  }
+  for pair in types {
+    if pair.1 == essence && !out.contains("." + pair.0) {
+      out.push("." + pair.0)
+    }
+  }
+  out
+}
+
+///|
+/// Whether `ext` (with or without leading `.`) is present in this database.
+pub fn MimeDb::contains(self : MimeDb, ext : StringView) -> Bool {
+  let raw = ext.to_lower()
+  let clean = if raw.length() > 0 && raw[0].to_int() == 0x2E {
+    raw[1:].to_owned()
+  } else {
+    raw.to_owned()
+  }
+  for pair in self.extra {
+    if pair.0 == clean {
+      return true
+    }
+  }
+  for pair in types {
+    if pair.0 == clean {
+      return true
+    }
+  }
+  false
+}
+
+///|
+fn extract_ext(filename : StringView) -> String {
+  let lower = filename.to_lower()
+  let mut dot = -1
+  for i = 0; i < lower.length(); i = i + 1 {
+    if lower[i].to_int() == 0x2E {
+      dot = i
+    }
+  }
+  if dot < 0 || dot == lower.length() - 1 {
+    ""
+  } else {
+    lower[dot + 1:].to_owned()
+  }
+}
+
+///|
 /// (extension, media type), the commonest extension first for each type so
 /// `guess_extension` picks it.
 let types : Array[(String, String)] = [
@@ -77,6 +215,7 @@ let types : Array[(String, String)] = [
   ("markdown", "text/markdown"),
   ("js", "text/javascript"),
   ("mjs", "text/javascript"),
+  ("cjs", "text/javascript"),
   ("json", "application/json"),
   ("xml", "application/xml"),
   ("xsl", "application/xml"),
@@ -173,4 +312,8 @@ let types : Array[(String, String)] = [
   ("pem", "application/x-x509-ca-cert"),
   ("crt", "application/x-x509-ca-cert"),
   ("der", "application/x-x509-ca-cert"),
+  ("parquet", "application/vnd.apache.parquet"),
+  ("safetensors", "application/x-safetensors"),
+  ("gguf", "application/x-gguf"),
+  ("onnx", "application/x-onnx"),
 ]

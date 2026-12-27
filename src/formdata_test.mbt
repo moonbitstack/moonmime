@@ -69,7 +69,7 @@ test "a form built from fields and files reads like a parsed one" {
 
 ///|
 test "limits are enforced" {
-  let few : @moonmime.Limits = { parts: 2, part_size: 1000, }
+  let few = @moonmime.Limits::new(parts=2, part_size=1000)
   try
     @moonmime.formdata(
       body(upload)[:],

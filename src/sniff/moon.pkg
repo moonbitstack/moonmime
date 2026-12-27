@@ -1,0 +1,5 @@
+// WHATWG MIME Sniffing Living Standard (mimesniff) content sniffing.
+// https://mimesniff.spec.whatwg.org/
+//
+// Standalone opt-in package so callers that only parse headers or multipart
+// bodies pay zero compile/bundle cost for binary magic signature tables.

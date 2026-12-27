@@ -4,7 +4,13 @@ package "moonbitstack/moonmime/laws"
 // Values
 pub fn clamp_part_limit(Int32) -> Int32
 
+pub fn holdback_bound(Int32) -> Int32
+
+pub fn quality_order_transitive(Int32, Int32, Int32) -> Bool
+
 pub fn remaining_body_bytes(Int32, Int32) -> Int32
+
+pub fn total_budget_conserved(Int32, Int32, Int32) -> Int32
 
 pub fn valid_boundary_len(Int32) -> Bool
 

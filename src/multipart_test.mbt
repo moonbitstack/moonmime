@@ -47,7 +47,7 @@ test "a preamble and epilogue are dropped" {
 
 ///|
 test "a part count over the bound is refused" {
-  let few : @moonmime.Limits = { parts: 1, part_size: 1000, }
+  let few = @moonmime.Limits::new(parts=1, part_size=1000)
   try @moonmime.multipart(body(email)[:], "b", limits=few) |> ignore catch {
     e => assert_eq(e, @moonmime.Parts(limit=1))
   } noraise {
@@ -57,7 +57,7 @@ test "a part count over the bound is refused" {
 
 ///|
 test "a part size over the bound is refused" {
-  let small : @moonmime.Limits = { parts: 10, part_size: 2, }
+  let small = @moonmime.Limits::new(parts=10, part_size=2)
   try @moonmime.multipart(body(email)[:], "b", limits=small) |> ignore catch {
     e => assert_eq(e, @moonmime.Part(limit=2, got=4))
   } noraise {

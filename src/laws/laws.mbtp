@@ -1,3 +1,7 @@
 predicate valid_part_limit(n : Int) {
   n >= 1 && n <= 1024
 }
+
+predicate valid_quality(q : Int) {
+  q >= 0 && q <= 1000
+}

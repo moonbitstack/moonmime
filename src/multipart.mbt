@@ -17,6 +17,7 @@ pub extend Part with Debug::{to_repr}
 
 ///|
 /// One of the part's own headers, by lowercased name.
+#alias("_[_]")
 pub fn Part::header(self : Part, name : StringView) -> String? {
   header_of(self.headers, name)
 }
@@ -49,73 +50,6 @@ pub fn Part::content_id(self : Part) -> String? {
     None => None
   }
 }
-
-///|
-/// What a body is allowed to be.
-///
-/// A body arrives from whoever sent it, so both bounds are needed: a million
-/// empty parts and one enormous part are different ways of asking a server to
-/// allocate more than it has.
-#derive(Eq, Debug)
-pub(all) struct Limits {
-  parts : Int32
-  part_size : Int32
-}
-
-///|
-pub extend Limits with Eq::{equal, not_equal}
-
-///|
-pub extend Limits with Debug::{to_repr}
-
-///|
-/// A thousand parts of a megabyte each — a bound wide enough for a usual form
-/// upload, tight enough to stop a body from asking for more than a server has.
-/// A caller that knows its own shape should say so.
-pub let limits : Limits = { parts: 1000, part_size: 1 << 20, }
-
-///|
-/// Build a bound by naming the parts that differ from the default.
-pub fn Limits::new(
-  parts~ : Int32 = limits.parts,
-  part_size~ : Int32 = limits.part_size,
-) -> Limits {
-  { parts, part_size, }
-}
-
-///|
-/// Why a body was not read as a form.
-///
-/// A body over its bounds is refused whole rather than truncated: a handler
-/// given the first thousand parts of a larger body would be answering a request
-/// nobody sent.
-#derive(Eq, Debug)
-pub(all) suberror Refused {
-  /// More parts than allowed.
-  Parts(limit~ : Int32)
-  /// One part longer than allowed.
-  Part(limit~ : Int32, got~ : Int32)
-  /// A body that stops making sense at this offset. Only raised under
-  /// `strict`; otherwise the parts read so far are returned.
-  Malformed(at~ : Int32)
-  /// A charset neither shipped nor passed in, by its lower-cased name.
-  Charset(name~ : String)
-  /// A content type that is not a form encoding, for whoever picks a decoder by
-  /// `Content-Type` and was asked to say so.
-  NotAForm(content_type~ : String)
-  /// A content type that is not `multipart/related`, for the same reason.
-  NotRelated(content_type~ : String)
-  /// A boundary that cannot delimit the body it was given: not RFC 2046's
-  /// bchars, longer than the 70 octets it allows, or already standing inside a
-  /// part, where a receiver would split on it.
-  Boundary(got~ : String)
-}
-
-///|
-pub extend Refused with Eq::{equal, not_equal}
-
-///|
-pub extend Refused with Debug::{to_repr}
 
 ///|
 /// Split a multipart body into its parts (RFC 2046 §5.1) given its boundary.
@@ -165,7 +99,10 @@ pub fn multipart(
 ///
 /// A line with no colon is not a header field and is dropped rather than
 /// guessed at.
-fn part_headers(block : BytesView) -> Array[(String, String)] {
+fn part_headers(
+  block : BytesView,
+  max_headers~ : Int32 = limits.headers_per_part,
+) -> Array[(String, String)] raise Refused {
   let out : Array[(String, String)] = []
   let line = unfolded(block)
   let n = line.length()
@@ -186,6 +123,9 @@ fn part_headers(block : BytesView) -> Array[(String, String)] {
         }
       }
       if colon > 0 {
+        if out.length() >= max_headers {
+          raise Headers(limit=max_headers)
+        }
         out.push((trim(one[0:colon]).to_lower(), trim(one[colon + 1:])))
       }
       start = i + 1

@@ -38,6 +38,7 @@ fn mime_diff_1() -> Array[(String, String)] {
     (".bz2", "application/x-bzip2"),
     (".c", "application/octet-stream"),
     (".cdf", "application/octet-stream"),
+    (".cjs", "text/javascript"),
     (".conf", "text/plain"),
     (".cpio", "application/octet-stream"),
     (".crt", "application/x-x509-ca-cert"),
@@ -60,6 +61,7 @@ fn mime_diff_1() -> Array[(String, String)] {
     (".exe", "application/octet-stream"),
     (".flac", "audio/flac"),
     (".geojson", "application/geo+json"),
+    (".gguf", "application/x-gguf"),
     (".gif", "image/gif"),
     (".gtar", "application/octet-stream"),
     (".gz", "application/gzip"),
@@ -126,10 +128,12 @@ fn mime_diff_1() -> Array[(String, String)] {
     (".oga", "audio/ogg"),
     (".ogg", "audio/ogg"),
     (".ogv", "video/ogg"),
+    (".onnx", "application/x-onnx"),
     (".opus", "audio/opus"),
     (".otf", "font/otf"),
     (".p12", "application/octet-stream"),
     (".p7c", "application/octet-stream"),
+    (".parquet", "application/vnd.apache.parquet"),
     (".pbm", "application/octet-stream"),
     (".pdf", "application/pdf"),
     (".pem", "application/x-x509-ca-cert"),
@@ -164,6 +168,7 @@ fn mime_diff_1() -> Array[(String, String)] {
     (".rst", "text/x-rst"),
     (".rtf", "application/rtf"),
     (".rtx", "application/octet-stream"),
+    (".safetensors", "application/x-safetensors"),
     (".sgm", "application/octet-stream"),
     (".sgml", "application/octet-stream"),
     (".sh", "text/x-shellscript"),
@@ -211,6 +216,12 @@ fn mime_diff_1() -> Array[(String, String)] {
     (".xbm", "application/octet-stream"),
     (".xlb", "application/octet-stream"),
     (".xls", "application/vnd.ms-excel"),
+  ]
+}
+
+///|
+fn mime_diff_2() -> Array[(String, String)] {
+  [
     (
       ".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     ),
@@ -218,12 +229,6 @@ fn mime_diff_1() -> Array[(String, String)] {
     (".xpdl", "application/octet-stream"),
     (".xpm", "application/octet-stream"),
     (".xsl", "application/xml"),
-  ]
-}
-
-///|
-fn mime_diff_2() -> Array[(String, String)] {
-  [
     (".xwd", "application/octet-stream"),
     (".xz", "application/x-xz"),
     (".yaml", "application/yaml"),
