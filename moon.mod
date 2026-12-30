@@ -1,6 +1,6 @@
 name = "moonbitstack/moonmime"
 
-version = "0.5.0"
+version = "0.5.1"
 
 readme = "README.md"
 
@@ -60,5 +60,5 @@ source = "src"
 
 import {
   "moonbitstack/moonbase@0.9.0",
-  "moonbitstack/moonknob@0.5.0",
+  "moonbitstack/moonknob@0.5.1",
 }
